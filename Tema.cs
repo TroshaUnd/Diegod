@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -23,7 +23,10 @@ namespace Diegod
 
         private sealed class Original
         {
-            public Color Back, Fore, Hover;
+            public Color Back, Fore, Hover, Borde;
+            public int GrosorBorde;
+            public FlatStyle EstiloCombo;
+            public bool Redondeado;
             public bool Headers;
             public Color Grid, GridFondo, CeldaBack, CeldaFore, SelBack, SelFore;
             public Color CabBack, CabFore, CabSelBack, CabSelFore;
@@ -43,13 +46,14 @@ namespace Diegod
         // ---------- Paleta ----------
         private static Color C(int rgb) => Color.FromArgb(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
 
-        public static Color Fondo => Oscuro ? C(0x2B2B2B) : C(0xFFF9C4);
-        public static Color Barra => Oscuro ? C(0xA67C00) : Color.Gold;
-        public static Color Tarjeta => Oscuro ? C(0x3C3C3C) : C(0xFFF3A3);
-        public static Color Texto => Oscuro ? C(0xF2F2F2) : Color.Black;
-        public static Color Campo => Oscuro ? C(0x505050) : Color.White;
-        public static Color FondoTabla => Oscuro ? C(0x2B2B2B) : C(0xFFFDE7);
-        public static Color Seleccion => Oscuro ? C(0x8A7400) : C(0xFFD54F);
+        public static Color Fondo => Oscuro ? C(0x1F1F1F) : C(0xFFF9C4);
+        public static Color Barra => Oscuro ? C(0x2A2A2A) : Color.Gold;
+        public static Color LineaBarra => Oscuro ? Color.Gold : C(0xC9A300);
+        public static Color Tarjeta => Oscuro ? C(0x2B2B2B) : C(0xFFF3A3);
+        public static Color Texto => Oscuro ? C(0xEDEDED) : Color.Black;
+        public static Color Campo => Oscuro ? C(0x383838) : Color.White;
+        public static Color FondoTabla => Oscuro ? C(0x1F1F1F) : C(0xFFFDE7);
+        public static Color Seleccion => Oscuro ? C(0x5C4B00) : C(0xFFD54F);
 
         public static Color FilaNormal => ColorFila(Fila.Normal, Oscuro);
         public static Color FilaInactiva => ColorFila(Fila.Inactiva, Oscuro);
@@ -61,11 +65,11 @@ namespace Diegod
         {
             switch (tipo)
             {
-                case Fila.Inactiva: return oscuro ? C(0x262626) : C(0xE0E0E0);
-                case Fila.Ok: return oscuro ? C(0x2E5B38) : C(0xC8E6C9);
-                case Fila.Alerta: return oscuro ? C(0x7A2F2F) : C(0xEF9A9A);
-                case Fila.Pendiente: return oscuro ? C(0x6B5A1E) : C(0xFFE082);
-                default: return oscuro ? C(0x404040) : C(0xFFF59D);
+                case Fila.Inactiva: return oscuro ? C(0x1A1A1A) : C(0xE0E0E0);
+                case Fila.Ok: return oscuro ? C(0x24462B) : C(0xC8E6C9);
+                case Fila.Alerta: return oscuro ? C(0x5E2626) : C(0xEF9A9A);
+                case Fila.Pendiente: return oscuro ? C(0x4D4118) : C(0xFFE082);
+                default: return oscuro ? C(0x2F2F2F) : C(0xFFF59D);
             }
         }
 
@@ -80,7 +84,7 @@ namespace Diegod
         private static Color Contraste(Color fondo)
         {
             double luz = 0.299 * fondo.R + 0.587 * fondo.G + 0.114 * fondo.B;
-            return luz > 140 ? Color.Black : C(0xF2F2F2);
+            return luz > 140 ? Color.Black : C(0xEDEDED);
         }
 
         private static bool EsTextoComun(Color c)
@@ -135,9 +139,12 @@ namespace Diegod
         // ---------- Aplicar a una pantalla ----------
         public static void Aplicar(Form f)
         {
+            f.SuspendLayout();
             f.BackColor = Fondo;
+            DobleBuffer(f);
             InstalarBarra(f);
             Recorrer(f);
+            f.ResumeLayout(true);
             f.Invalidate(true);
         }
 
@@ -145,16 +152,26 @@ namespace Diegod
         {
             foreach (Control c in padre.Controls)
             {
-                if (c.Name != "pnlBarraTitulo" && !(c is Button b && b.Name.StartsWith("BttnTema"))) Estilizar(c);
+                if (c.Name != "pnlBarraTitulo" && c.Name != "pnlBarraLinea" && !(c is Button b && b.Name.StartsWith("BttnTema"))) Estilizar(c);
                 if (c.HasChildren) Recorrer(c);
             }
+        }
+
+        private static readonly System.Reflection.PropertyInfo PropDobleBuffer =
+            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        /// <summary>Evita el parpadeo al abrir y redibujar pantallas con muchos controles.</summary>
+        private static void DobleBuffer(Control c)
+        {
+            try { PropDobleBuffer?.SetValue(c, true); } catch { /* solo mejora visual */ }
         }
 
         private static Original Capturar(Control c)
         {
             if (Originales.TryGetValue(c, out var o)) return o;
             o = new Original { Back = c.BackColor, Fore = c.ForeColor };
-            if (c is Button b) o.Hover = b.FlatAppearance.MouseOverBackColor;
+            if (c is Button b) { o.Hover = b.FlatAppearance.MouseOverBackColor; o.Borde = b.FlatAppearance.BorderColor; o.GrosorBorde = b.FlatAppearance.BorderSize; }
+            if (c is ComboBox cmb) o.EstiloCombo = cmb.FlatStyle;
             if (c is DataGridView g)
             {
                 o.Headers = g.EnableHeadersVisualStyles;
@@ -169,6 +186,7 @@ namespace Diegod
                 o.CabSelBack = g.ColumnHeadersDefaultCellStyle.SelectionBackColor;
                 o.CabSelFore = g.ColumnHeadersDefaultCellStyle.SelectionForeColor;
             }
+            if (c is DataGridView || c is Panel) DobleBuffer(c);
             Originales.Add(c, o);
             return o;
         }
@@ -193,6 +211,12 @@ namespace Diegod
                 bool transparente = o.Back.A == 0;
                 if (transparente && EsTextoComun(o.Fore))
                     c.ForeColor = Contraste(FondoEfectivo(c));
+                else if (o.Back.ToArgb() == Color.Gold.ToArgb())
+                {
+                    // Titulos de cada tarjeta: etiqueta dorada en claro, texto dorado sobre fondo oscuro en oscuro
+                    c.BackColor = Oscuro ? Color.Transparent : o.Back;
+                    c.ForeColor = Oscuro ? Color.Gold : o.Fore;
+                }
             }
             else if (c is TextBox t)
             {
@@ -211,26 +235,97 @@ namespace Diegod
             {
                 cb.BackColor = Oscuro ? Campo : o.Back;
                 cb.ForeColor = Oscuro ? Texto : o.Fore;
+                cb.FlatStyle = Oscuro ? FlatStyle.Flat : o.EstiloCombo;
+            }
+            else if (c is DateTimePicker d)
+            {
+                d.CalendarMonthBackground = Oscuro ? Campo : Color.White;
+                d.CalendarForeColor = Oscuro ? Texto : Color.Black;
+                d.CalendarTitleBackColor = Oscuro ? C(0x1A1A1A) : SystemColors.ActiveCaption;
+                d.CalendarTitleForeColor = Oscuro ? Color.Gold : SystemColors.ActiveCaptionText;
             }
             else if (c is DataGridView g)
             {
                 EstilizarTabla(g, o);
             }
-            else if (c is Button b && b.FindForm() is Menu && o.Back.ToArgb() == Color.LightYellow.ToArgb())
+            else if (c is Button b)
             {
-                b.BackColor = Oscuro ? C(0x4A4A4A) : Color.White;
-                b.ForeColor = Oscuro ? Texto : o.Fore;
-                b.FlatAppearance.MouseOverBackColor = Oscuro ? C(0x6B6B6B) : o.Hover;
+                EstilizarBoton(b, o);
             }
+        }
+
+        private static bool EsNaranja(Color c)
+        {
+            return c.ToArgb() == Color.Orange.ToArgb() || c.ToArgb() == Color.DarkOrange.ToArgb()
+                || (c.R >= 200 && c.G >= 100 && c.G <= 180 && c.B <= 80);
+        }
+
+        private static bool EsMarronOscuro(Color c) => c.R < 110 && c.G < 70 && c.B < 40 && c.R > c.B;
+
+        private static void EstilizarBoton(Button b, Original o)
+        {
+            if (!o.Redondeado && !(b.FindForm() is Menu && b.Width > 120))
+            {
+                o.Redondeado = true;
+                Redondear(b, 6);
+            }
+
+            if (b.FindForm() is Menu && o.Back.ToArgb() == Color.LightYellow.ToArgb())
+            {
+                b.BackColor = Oscuro ? C(0x333333) : Color.White;
+                b.ForeColor = Oscuro ? Texto : o.Fore;
+                b.FlatAppearance.MouseOverBackColor = Oscuro ? C(0x4D4D4D) : o.Hover;
+                return;
+            }
+
+            if (EsMarronOscuro(o.Back))
+            {
+                // Boton principal (OK): dorado con texto negro en oscuro
+                b.BackColor = Oscuro ? Color.Gold : o.Back;
+                b.ForeColor = Oscuro ? Color.Black : o.Fore;
+                b.FlatAppearance.MouseOverBackColor = Oscuro ? C(0xFFD966) : o.Hover;
+                b.FlatAppearance.BorderColor = o.Borde;
+                b.FlatAppearance.BorderSize = o.GrosorBorde;
+            }
+            else if (EsNaranja(o.Back))
+            {
+                // Botones secundarios (Buscar, Limpiar, volver): gris con borde dorado en oscuro
+                b.BackColor = Oscuro ? C(0x383838) : o.Back;
+                b.ForeColor = Oscuro ? Color.Gold : o.Fore;
+                b.FlatAppearance.MouseOverBackColor = Oscuro ? C(0x4A4A4A) : o.Hover;
+                b.FlatAppearance.BorderColor = Oscuro ? Color.Gold : o.Borde;
+                b.FlatAppearance.BorderSize = Oscuro ? 1 : o.GrosorBorde;
+            }
+        }
+
+        /// <summary>Esquinas redondeadas.</summary>
+        private static void Redondear(Control c, int radio)
+        {
+            void Ajustar()
+            {
+                if (c.Width <= 0 || c.Height <= 0) return;
+                int d = radio * 2;
+                using (var gp = new System.Drawing.Drawing2D.GraphicsPath())
+                {
+                    gp.AddArc(0, 0, d, d, 180, 90);
+                    gp.AddArc(c.Width - d, 0, d, d, 270, 90);
+                    gp.AddArc(c.Width - d, c.Height - d, d, d, 0, 90);
+                    gp.AddArc(0, c.Height - d, d, d, 90, 90);
+                    gp.CloseFigure();
+                    c.Region = new Region(gp);
+                }
+            }
+            Ajustar();
+            c.SizeChanged += (s, e) => Ajustar();
         }
 
         private static Color ColorPanel(Color orig)
         {
             int a = orig.ToArgb();
             if (a == Color.Black.ToArgb()) return orig; // lineas decorativas
-            if (a == Color.LightYellow.ToArgb()) return Oscuro ? C(0x444444) : orig;
+            if (a == Color.LightYellow.ToArgb()) return Oscuro ? C(0x3A3A3A) : orig;
             if (a == Color.DarkGoldenrod.ToArgb() || a == Color.Goldenrod.ToArgb() || a == Color.Gold.ToArgb()) return Tarjeta;
-            return Oscuro ? Mezclar(orig, C(0x2B2B2B), 0.45) : Mezclar(orig, Color.White, 0.65);
+            return Oscuro ? Mezclar(orig, C(0x1F1F1F), 0.6) : Mezclar(orig, Color.White, 0.65);
         }
 
         private static void EstilizarTabla(DataGridView g, Original o)
@@ -238,12 +333,12 @@ namespace Diegod
             if (Oscuro)
             {
                 g.BackgroundColor = FondoTabla;
-                g.GridColor = C(0x5A5A5A);
+                g.GridColor = C(0x3E3E3E);
                 g.EnableHeadersVisualStyles = false;
-                g.ColumnHeadersDefaultCellStyle.BackColor = C(0x1E1E1E);
-                g.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
-                g.ColumnHeadersDefaultCellStyle.SelectionBackColor = C(0x1E1E1E);
-                g.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.White;
+                g.ColumnHeadersDefaultCellStyle.BackColor = C(0x141414);
+                g.ColumnHeadersDefaultCellStyle.ForeColor = Color.Gold;
+                g.ColumnHeadersDefaultCellStyle.SelectionBackColor = C(0x141414);
+                g.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.Gold;
                 g.DefaultCellStyle.BackColor = FilaNormal;
                 g.DefaultCellStyle.ForeColor = Texto;
                 g.DefaultCellStyle.SelectionBackColor = Seleccion;
@@ -290,6 +385,9 @@ namespace Diegod
                     SendMessage(f.Handle, 0xA1, 0x2, 0);
                 };
                 f.Controls.Add(barra);
+                var linea = new Panel { Name = "pnlBarraLinea", Location = new Point(0, alto - 3), Size = new Size(f.ClientSize.Width, 3), TabStop = false };
+                f.Controls.Add(linea);
+                linea.SendToBack();
                 barra.SendToBack();
 
                 // Los dos botones nuevos van justo a la izquierda de Limpiar (o del boton de volver)
@@ -324,13 +422,15 @@ namespace Diegod
             }
 
             barra.BackColor = Barra;
+            if (f.Controls["pnlBarraLinea"] is Panel ln) ln.BackColor = LineaBarra;
             foreach (string nombre in new[] { "BttnTemaConfig", "BttnTemaMinimizar" })
             {
                 if (f.Controls[nombre] is Button b)
                 {
-                    b.BackColor = Oscuro ? C(0x4A4A4A) : Color.LightYellow;
-                    b.ForeColor = Oscuro ? Color.White : Color.Black;
-                    b.FlatAppearance.MouseOverBackColor = Oscuro ? C(0x6B6B6B) : Color.White;
+                    b.BackColor = Oscuro ? C(0x383838) : Color.LightYellow;
+                    b.ForeColor = Oscuro ? Color.Gold : Color.Black;
+                    b.FlatAppearance.MouseOverBackColor = Oscuro ? C(0x4A4A4A) : Color.White;
+                    b.FlatAppearance.BorderColor = Oscuro ? Color.Gold : Color.Black;
                 }
             }
         }

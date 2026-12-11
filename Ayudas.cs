@@ -127,6 +127,7 @@ namespace Diegod
         private static void PrepararGrilla(DataGridView g)
         {
             g.AllowUserToAddRows = false;
+            g.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None; // medir el alto de cada fila hace lenta la apertura
             g.CellFormatting += (s, e) =>
             {
                 if (e.Value is DateTime d)
@@ -143,7 +144,10 @@ namespace Diegod
                         col.HeaderText = col.HeaderText.Replace("_", " ");
                     if (col.ValueType == typeof(DateTime))
                         col.DefaultCellStyle.Format = "dd/MM/yyyy";
-                    col.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
+                    // Con muchas filas medir todas es lento: se miden solo las que se ven
+                    col.AutoSizeMode = g.Rows.Count > 300
+                        ? DataGridViewAutoSizeColumnMode.DisplayedCells
+                        : DataGridViewAutoSizeColumnMode.AllCells;
                 }
             };
         }
