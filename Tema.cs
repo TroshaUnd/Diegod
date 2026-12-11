@@ -208,10 +208,12 @@ namespace Diegod
             }
             else if (c is Label || c is CheckBox || c is RadioButton)
             {
-                bool transparente = o.Back.A == 0;
-                if (transparente && EsTextoComun(o.Fore))
+                // Etiquetas y casillas: el color del texto se elige segun el fondo que tienen detras
+                // (las que no tienen color propio heredan el del contenedor, por eso no se mira si son transparentes)
+                bool esTitulo = o.Back.ToArgb() == Color.Gold.ToArgb();
+                if (!esTitulo && EsTextoComun(o.Fore))
                     c.ForeColor = Contraste(FondoEfectivo(c));
-                else if (o.Back.ToArgb() == Color.Gold.ToArgb())
+                else if (esTitulo)
                 {
                     // Titulos de cada tarjeta: etiqueta dorada en claro, texto dorado sobre fondo oscuro en oscuro
                     c.BackColor = Oscuro ? Color.Transparent : o.Back;

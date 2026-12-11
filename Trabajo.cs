@@ -113,8 +113,19 @@ namespace Diegod
             new ToolTip().SetToolTip(chkVerCompletados, "Muestra también los trabajos ya completados.");
 
             // El titulo del formulario dice si se crea uno nuevo o se edita uno existente
-            label14.AutoSize = true;
+            label14.AutoSize = false;
+            label14.Font = new Font("Segoe UI Semibold", 13F);
+            label14.Location = new Point(0, 2);
+            label14.Size = new Size(326, 28);
+            label14.Padding = new Padding(6, 0, 0, 0);
+            label14.TextAlign = ContentAlignment.MiddleLeft;
             label14.Text = "Nuevo trabajo";
+            txtClienteID.Location = new Point(3, 30);
+            txtClienteID.Size = new Size(95, 22);
+            txtID.Location = new Point(104, 30);
+            txtID.Size = new Size(96, 22);
+            chkCompletado.Location = new Point(210, 30);
+            chkCompletado.Size = new Size(112, 20);
             txtID.TextChanged += (s, e) =>
                 label14.Text = string.IsNullOrWhiteSpace(txtID.Text) ? "Nuevo trabajo" : "Editando trabajo N° " + txtID.Text;
         }

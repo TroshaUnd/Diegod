@@ -24,6 +24,8 @@ namespace Diegod
                     b.Click += (s, e) => ReenfocarTrasGuardar(f, (Button)s);
             }
             Tema.Aplicar(f);
+            // Los controles que cada pantalla agrega despues (titulos, casillas) tambien se pintan
+            f.Shown += (s, e) => Tema.Aplicar(f);
         }
 
         /// <summary>Si el formulario quedo vacio despues de guardar, deja el cursor en el primer campo.</summary>
