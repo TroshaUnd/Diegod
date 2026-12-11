@@ -424,6 +424,13 @@ namespace Diegod
             }
 
             barra.BackColor = Barra;
+            // Las etiquetas y casillas que quedan sobre la barra pasan a ser de la barra: asi toman su color
+            // (si no, se dibujaban con un recuadro del color del fondo claro)
+            foreach (Control c in f.Controls.Cast<Control>().ToList())
+            {
+                if ((c is Label || c is CheckBox) && c.Top < barra.Height && c.Bottom <= barra.Height + 6)
+                    barra.Controls.Add(c);
+            }
             // la barra y su linea siempre quedan al fondo, detras de lo que cada pantalla agregue
             if (f.Controls["pnlBarraLinea"] is Panel linea0) linea0.SendToBack();
             barra.SendToBack();
