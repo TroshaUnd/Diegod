@@ -24,6 +24,22 @@ namespace Diegod
             dtpFechaPagos.CustomFormat = "MMMM yyyy";
             dtpFechaPagos.ShowUpDown = true;
             dtpFechaPagos.ValueChanged += (s, e) => ActualizarTotalesPorMes();
+
+            // Acomodo todo dentro de la barra amarilla (antes el boton y el selector se salian por abajo)
+            dtpFechaPagos.Top = 13;
+            bttnImprimirReporte.Top = 8;
+            bttnImprimirReporte.Height = 34;
+            foreach (var l in new Label[] { label1, label2, label3, lblCobrado, lblPagado, lblTotal })
+                l.Top = 14;
+            DGViewHistorial.Top = 62;
+            DGViewHistorial.Height = ClientSize.Height - 62 - 12;
+            DGViewHistorial.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            // La ultima columna ocupa el ancho que sobra, para que la tabla llene la pantalla
+            Shown += (s, e) =>
+            {
+                if (DGViewHistorial.Columns.Count > 0)
+                    DGViewHistorial.Columns[DGViewHistorial.Columns.Count - 1].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            };
         }
         private void Historial_Load(object sender, EventArgs e)
         {
