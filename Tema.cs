@@ -424,6 +424,9 @@ namespace Diegod
             }
 
             barra.BackColor = Barra;
+            // la barra y su linea siempre quedan al fondo, detras de lo que cada pantalla agregue
+            if (f.Controls["pnlBarraLinea"] is Panel linea0) linea0.SendToBack();
+            barra.SendToBack();
             if (f.Controls["pnlBarraLinea"] is Panel ln) ln.BackColor = LineaBarra;
             foreach (string nombre in new[] { "BttnTemaConfig", "BttnTemaMinimizar" })
             {

@@ -77,10 +77,10 @@ namespace Diegod
             chkVerCompletados = new CheckBox
             {
                 Name = "chkVerCompletados",
-                Text = "Ver completados",
+                Text = "Completados",
                 AutoSize = false,
                 Location = new Point(947, 9),
-                Size = new Size(98, 22),
+                Size = new Size(100, 22),
                 Font = new Font("Segoe UI", 8F),
                 TabStop = false
             };
@@ -88,10 +88,12 @@ namespace Diegod
             Controls.Add(chkVerCompletados);
 
             // --- Textos mas claros ---
-            label8.Text = "Agregar empleado al trabajo:";
+            label8.Text = "Agregar empleado";
+            label8.Font = new Font("Segoe UI Semibold", 12F);
             label8.AutoSize = false;
             label8.Size = new Size(243, 30);
-            label10.Text = "Agregar vehículo al trabajo:";
+            label10.Text = "Agregar vehículo";
+            label10.Font = new Font("Segoe UI Semibold", 12F);
             label10.AutoSize = false;
             label10.Size = new Size(243, 30);
             label2.Text = "Empleado elegido (ID):";

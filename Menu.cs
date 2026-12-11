@@ -43,6 +43,7 @@ namespace Diegod
                 Size = new Size(790, 47)
             };
             BttnHistorial.Parent.Controls.Add(titulo);
+            titulo.BringToFront(); // sin esto queda detras de la barra amarilla
         }
         private void Menu_Load(object sender, EventArgs e)
         {

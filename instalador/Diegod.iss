@@ -1,7 +1,7 @@
 ﻿; Instalador de Diegod (Inno Setup 6). Requiere haber ejecutado antes la publicacion:
 ;   dotnet publish Diegod.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publicar/win-x64
 #define AppName "Diegod"
-#define AppVersion "1.0.0"
+#define AppVersion "1.1.0"
 #define AppExe "Diegod.exe"
 
 [Setup]
