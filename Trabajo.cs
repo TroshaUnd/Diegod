@@ -2,6 +2,7 @@
 using System.Data;
 using Diegod.Datos;
 using System.Globalization;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace Diegod
@@ -11,6 +12,7 @@ namespace Diegod
         public Trabajo()
         {
             InitializeComponent();
+            MejorarDiseno();
             Ayudas.Configurar(this);
 
             // Suscribir eventos para EmpleadosTrabajo
@@ -36,6 +38,113 @@ namespace Diegod
             DGViewEmpleadosTrabajo.DataBindingComplete += DGViewEmpleadosTrabajo_DataBindingComplete;
             HideAllNewRows();
         }
+        private CheckBox chkVerCompletados;
+        private Label lblSeleccion;
+
+        /// <summary>
+        /// Acomoda la pantalla para que se entienda mejor: lista arriba, banner con el trabajo elegido,
+        /// y debajo el equipo (empleados y vehículos) con sus títulos. Las funciones son las mismas.
+        /// </summary>
+        private void MejorarDiseno()
+        {
+            // --- Lista de trabajos y equipo del trabajo elegido ---
+            DGViewTrabajos.Location = new Point(257, 40);
+            DGViewTrabajos.Size = new Size(682, 330);
+
+            lblSeleccion = new Label
+            {
+                Name = "lblSeleccion",
+                AutoSize = false,
+                Location = new Point(257, 376),
+                Size = new Size(682, 28),
+                BackColor = Color.Gold,
+                ForeColor = Color.Black,
+                Font = new Font("Segoe UI Semibold", 10.5F),
+                TextAlign = ContentAlignment.MiddleLeft,
+                Padding = new Padding(8, 0, 0, 0),
+                Text = TextoSinSeleccion
+            };
+            Controls.Add(lblSeleccion);
+
+            Controls.Add(NuevoTitulo("lblEmpleadosDelTrabajo", "Empleados del trabajo", new Point(257, 410)));
+            Controls.Add(NuevoTitulo("lblVehiculosDelTrabajo", "Vehículos del trabajo", new Point(606, 410)));
+            DGViewEmpleadosTrabajo.Location = new Point(257, 434);
+            DGViewEmpleadosTrabajo.Size = new Size(336, 280);
+            DGViewVehiculosTrabajo.Location = new Point(606, 434);
+            DGViewVehiculosTrabajo.Size = new Size(336, 280);
+
+            // --- Trabajos completados: se ocultan de la lista, con opcion de verlos ---
+            chkVerCompletados = new CheckBox
+            {
+                Name = "chkVerCompletados",
+                Text = "Ver completados",
+                AutoSize = false,
+                Location = new Point(947, 9),
+                Size = new Size(98, 22),
+                Font = new Font("Segoe UI", 8F),
+                TabStop = false
+            };
+            chkVerCompletados.CheckedChanged += (s, e) => BttnBuscar_Click(s, e);
+            Controls.Add(chkVerCompletados);
+
+            // --- Textos mas claros ---
+            label8.Text = "Agregar empleado al trabajo:";
+            label8.AutoSize = false;
+            label8.Size = new Size(243, 30);
+            label10.Text = "Agregar vehículo al trabajo:";
+            label10.AutoSize = false;
+            label10.Size = new Size(243, 30);
+            label2.Text = "Empleado elegido (ID):";
+            label11.Text = "Valor a pagar al empleado:";
+            label16.Text = "Vehículo elegido (ID):";
+            txtEmpleado.PlaceholderText = "Buscar empleado...";
+            txtVehiculo.PlaceholderText = "Buscar vehículo o patente...";
+            txtCliente.PlaceholderText = "Buscar cliente...";
+
+            label9.Text = "Cliente (buscá y elegí uno):";
+            label1.Text = "Lugar del trabajo:";
+            label3.Text = "Trabajo a realizar:";
+            label7.Text = "IVA:";
+            label6.Text = "Fecha de pedido:";
+            label5.Text = "Fecha de inicio:";
+            label13.Text = "Observación:";
+            chkCompletado.Text = "Completado";
+            new ToolTip().SetToolTip(chkCompletado, "Al guardar, el trabajo sale de la lista (se puede ver con \"Ver completados\").");
+            new ToolTip().SetToolTip(chkVerCompletados, "Muestra también los trabajos ya completados.");
+
+            // El titulo del formulario dice si se crea uno nuevo o se edita uno existente
+            label14.AutoSize = true;
+            label14.Text = "Nuevo trabajo";
+            txtID.TextChanged += (s, e) =>
+                label14.Text = string.IsNullOrWhiteSpace(txtID.Text) ? "Nuevo trabajo" : "Editando trabajo N° " + txtID.Text;
+        }
+
+        private const string TextoSinSeleccion = "Elegí un trabajo de la lista para ver sus empleados y vehículos";
+
+        private static Label NuevoTitulo(string nombre, string texto, Point lugar)
+        {
+            return new Label
+            {
+                Name = nombre,
+                Text = texto,
+                AutoSize = false,
+                Location = lugar,
+                Size = new Size(336, 22),
+                Font = new Font("Segoe UI Semibold", 10F)
+            };
+        }
+
+        /// <summary>Los trabajos completados no aparecen en la lista salvo que se tilde "Ver completados".</summary>
+        private DataTable SinCompletados(DataTable dt)
+        {
+            if (chkVerCompletados == null || chkVerCompletados.Checked || !dt.Columns.Contains("Completado")) return dt;
+            var r = dt.Clone();
+            foreach (DataRow fila in dt.Rows)
+                if (fila["Completado"] == DBNull.Value || !Convert.ToBoolean(fila["Completado"]))
+                    r.ImportRow(fila);
+            return r;
+        }
+
         private void CargarVehiculosTrabajo(int trabajoId)
         {
             var dt = TrabajoFunciones.GetVehiculosPorTrabajo(trabajoId);
@@ -315,7 +424,7 @@ namespace Diegod
             SafeIndex("ID", 1);
 
             SafeIndex("Fecha_Pedido", 2);
-            SafeHeader("Fecha_Pedido", "Fecha Pedido");
+            SafeHeader("Fecha_Pedido", "Fecha de pedido");
 
             SafeIndex("Cliente_ID", 3);   // interno, luego queda oculto
             SafeHeader("Cliente_ID", "Cliente ID");
@@ -324,10 +433,10 @@ namespace Diegod
             SafeHeader("Cliente_Nombre", "Cliente");
 
             SafeIndex("Trabajo_Realizar", 5);
-            SafeHeader("Trabajo_Realizar", "Trabajo Realizar");
+            SafeHeader("Trabajo_Realizar", "Trabajo a realizar");
 
             SafeIndex("Presupuesto", 6);
-            SafeHeader("Presupuesto", "Presupuesto");
+            SafeHeader("Presupuesto", "IVA");
 
             SafeIndex("Observacion", 7);
             SafeHeader("Observacion", "Observación");
@@ -339,10 +448,10 @@ namespace Diegod
             SafeHeader("Completado", "Completado");
 
             SafeIndex("Fecha_Inicio", 10);
-            SafeHeader("Fecha_Inicio", "Fecha Inicio");
+            SafeHeader("Fecha_Inicio", "Fecha de inicio");
 
             SafeIndex("Fecha_Fin", 11);
-            SafeHeader("Fecha_Fin", "Fecha Fin");
+            SafeHeader("Fecha_Fin", "Fecha de fin");
 
             // 3) Ocultar Cliente_ID para el usuario
             if (grid.Columns.Contains("Cliente_ID"))
@@ -412,6 +521,10 @@ namespace Diegod
             if (DGViewTrabajos.Columns.Contains("Cliente_Nombre"))
                 txtCliente.Text = fila.Cells["Cliente_Nombre"].Value?.ToString();
 
+            if (lblSeleccion != null)
+                lblSeleccion.Text = "Trabajo seleccionado: N° " + txtID.Text + "  ·  " + txtTrabajoRealizar.Text
+                                    + (string.IsNullOrWhiteSpace(txtCliente.Text) ? "" : "  ·  " + txtCliente.Text);
+
             if (int.TryParse(txtID.Text, out int trabajoId))
             {
                 CargarEmpleadosTrabajo(trabajoId);
@@ -420,7 +533,7 @@ namespace Diegod
         }
         private void CargarTrabajos()
         {
-            DGViewTrabajos.DataSource = TrabajoFunciones.RegistroTrabajo();
+            DGViewTrabajos.DataSource = SinCompletados(TrabajoFunciones.RegistroTrabajo());
             FormatearGridTrabajos();
         }
       
@@ -443,6 +556,7 @@ namespace Diegod
         private void BttnBuscar_Click(object sender, EventArgs e)
         {
             DataTable resultado;
+            bool buscoPorId = false;
 
             // 1) Si txtBuscarID es numérico → filtrar por ID de trabajo
             if (int.TryParse(txtBuscarID.Text.Trim(), out int idTrabajo) && idTrabajo > 0)
@@ -450,6 +564,7 @@ namespace Diegod
                 resultado = TrabajoFunciones.BuscarTrabajos(id: idTrabajo,
                                                            clienteId: null,
                                                            fechaPedido: null);
+                buscoPorId = true; // si piden un numero concreto, se muestra aunque este completado
             }
             // 2) Si txtBuscarClienteID tiene texto → buscar clientes por nombre/apellido
             else if (!string.IsNullOrWhiteSpace(txtBuscarClienteID.Text))
@@ -496,7 +611,7 @@ namespace Diegod
                 resultado = TrabajoFunciones.RegistroTrabajo();
             }
 
-            DGViewTrabajos.DataSource = resultado;
+            DGViewTrabajos.DataSource = buscoPorId ? resultado : SinCompletados(resultado);
             FormatearGridTrabajos();
         }
         private void Trabajo_Load(object sender, EventArgs e)
@@ -541,6 +656,7 @@ namespace Diegod
             DGViewTrabajos.ClearSelection();
             DGViewEmpleadosTrabajo.DataSource = null;
             DGViewVehiculosTrabajo.DataSource = null;
+            if (lblSeleccion != null) lblSeleccion.Text = TextoSinSeleccion;
         }
 
         private void DGViewClientes_CellClick(object sender, DataGridViewCellEventArgs e)
@@ -599,7 +715,7 @@ namespace Diegod
                     decimal? presupuestoValido = PagosPendientes.ParseMonto(txtPresupuesto.Text);
                     if (!presupuestoValido.HasValue || presupuestoValido.Value < 0)
                     {
-                        MessageBox.Show("Ingrese un presupuesto válido (por ejemplo 50000).", "Presupuesto incorrecto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        MessageBox.Show("Ingrese un IVA válido (por ejemplo 21000).", "IVA incorrecto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         txtPresupuesto.Focus();
                         return;
                     }
