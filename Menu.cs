@@ -40,7 +40,7 @@ namespace Diegod
                 TextAlign = ContentAlignment.MiddleLeft,
                 AutoSize = false,
                 Location = new Point(14, 13),
-                Size = new Size(880, 47)
+                Size = new Size(790, 47)
             };
             BttnHistorial.Parent.Controls.Add(titulo);
         }

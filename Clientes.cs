@@ -216,7 +216,7 @@ namespace Diegod
             if (tb.Text == placeholder)
             {
                 tb.Clear();
-                tb.ForeColor = Color.Black;
+                tb.ForeColor = Tema.Texto;
             }
         }
         private void BttnX_Click(object sender, EventArgs e)

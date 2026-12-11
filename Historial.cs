@@ -104,9 +104,9 @@ namespace Diegod
         {
             var row = DGViewHistorial.Rows[e.RowIndex];
             if (row.Cells["Anulado"].Value is bool an && an)
-                row.DefaultCellStyle.BackColor = Color.LightGray;
+                row.DefaultCellStyle.BackColor = Tema.FilaInactiva;
             else
-                row.DefaultCellStyle.BackColor = Color.Gold;
+                row.DefaultCellStyle.BackColor = Tema.FilaNormal;
         }
         private void BttnLimpiar_Click(object sender, EventArgs e)
         {
